@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Supervisor Clínico: Detectives de la Mente</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        body { background: #050505; color: #e0e0e0; font-family: 'Inter', sans-serif; }
+        .box { background: #111; border: 2px solid #333; transition: border-color 0.3s; }
+        .box-active { border-color: #ffcc00; }
+        .btn-lente { border: 1px solid #ffcc00; transition: all 0.2s; }
+        .btn-lente:hover { background: #ffcc00; color: #000; }
+        #scan-image { transition: opacity 0.5s; }
+        /* Efecto de ventana de escáner */
+        .scan-window { border: 2px solid #ffcc00; background: #000; padding: 10px; border-radius: 8px; }
+    </style>
+</head>
+<body class="p-4 md:p-8">
+
+    <div class="max-w-4xl mx-auto">
+        <header class="mb-8">
+            <h1 class="text-3xl font-bold text-yellow-400 mb-2">Supervisor Clínico Avanzado</h1>
+            <p class="text-gray-400">Selecciona un caso y gestiona tu supervisión clínica.</p>
+        </header>
+
+        <div id="selector-caso" class="box p-6 mb-6">
+            <label class="block text-yellow-400 font-bold mb-2">Selección de Caso Clínico:</label>
+            <select id="caso-select" onchange="loadCase()" class="w-full bg-black border border-yellow-400 p-2 text-white rounded">
+                <option value="0">Caso 1: Álex (Actuación impulsiva)</option>
+                <option value="1">Caso 2: Lucía (Anhedonia y desamparo)</option>
+                <option value="2">Caso 3: Tomás (Rumia obsesiva y acting-out)</option>
+            </select>
+        </div>
+
+        <div id="interfaz-caso" class="hidden">
+            <div class="box p-6 mb-6">
+                <h2 id="caso-title" class="text-xl font-bold text-yellow-400 mb-4"></h2>
+                <p id="caso-desc" class="mb-6 italic"></p>
+                
+                <!-- Contenedor de la imagen del estudio (Solo para Neuro) -->
+                <div id="scan-container" class="hidden mb-6 flex justify-center">
+                    <div class="scan-window flex flex-col items-center">
+                        <img id="scan-image" src="" alt="Estudio Clínico" class="rounded max-w-full h-auto max-h-64">
+                        <p id="image-label" class="text-xs text-yellow-500 mt-2 font-mono"></p>
+                    </div>
+                </div>
+                
+                <div class="flex gap-2 mb-6">
+                    <button class="btn-lente px-4 py-2 rounded text-sm" onclick="usarLente('neuro')">Lente Neuro</button>
+                    <button class="btn-lente px-4 py-2 rounded text-sm" onclick="usarLente('mnem')">Lente Mnémica</button>
+                    <button class="btn-lente px-4 py-2 rounded text-sm" onclick="usarLente('transf')">Lente Transf.</button>
+                </div>
+                <div id="log" class="text-sm bg-black p-4 rounded border border-gray-800"></div>
+            </div>
+
+            <div id="area-interaccion" class="box p-6">
+                <h3 id="stage-title" class="text-yellow-400 font-bold mb-2">Formulación de Hipótesis:</h3>
+                <textarea id="user-input" class="w-full h-32 bg-black border border-gray-600 p-4 rounded text-white mb-4"></textarea>
+                <button id="action-btn" onclick="processInteraction()" class="bg-yellow-500 text-black px-6 py-2 rounded font-bold hover:bg-yellow-400 transition">Enviar al Supervisor</button>
+            </div>
+            
+            <div id="supervisor-feedback" class="mt-6 p-4 border-l-4 border-yellow-400 bg-gray-900 hidden">
+                <h4 class="font-bold text-yellow-400">Feedback del Supervisor:</h4>
+                <p id="feedback-text" class="mt-2"></p>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const cases = [
+            { title: "Caso 1: Álex", desc: "Paciente joven con conducta impulsiva.", neuro: "Amígdala hiperactiva, baja regulación prefrontal.", mnem: "Patrón de repetición tras abandono.", transf: "Seducción intelectual defensiva." },
+            { title: "Caso 2: Lucía", desc: "Paciente con anhedonia profunda.", neuro: "Hipocortisolismo funcional.", mnem: "Vacío de inscripciones traumáticas.", transf: "Silencio de espera." },
+            { title: "Caso 3: Tomás", desc: "Paciente con rumia obsesiva.", neuro: "Sobreactividad Cingulada Anterior.", mnem: "Trauma por exigencia perfeccionista.", transf: "Control omnipotente." }
+        ];
+
+        let state = { currentCase: null, interactionCount: 0, bitacora: [] };
+
+        function loadCase() {
+            const idx = document.getElementById('caso-select').value;
+            state.currentCase = cases[idx];
+            state.interactionCount = 0;
+            state.bitacora = [];
+            document.getElementById('interfaz-caso').classList.remove('hidden');
+            document.getElementById('caso-title').innerText = state.currentCase.title;
+            document.getElementById('caso-desc').innerText = state.currentCase.desc;
+            document.getElementById('log').innerHTML = "<em>Bitácora vacía...</em>";
+            document.getElementById('supervisor-feedback').classList.add('hidden');
+            document.getElementById('scan-container').classList.add('hidden');
+        }
+
+        function usarLente(tipo) {
+            const info = state.currentCase[tipo];
+            state.bitacora.push(tipo);
+            document.getElementById('log').innerHTML += `<p class="mb-2"><strong>${tipo.toUpperCase()}:</strong> ${info}</p>`;
+            
+            const scanContainer = document.getElementById('scan-container');
+            const scanImg = document.getElementById('scan-image');
+            const imageLabel = document.getElementById('image-label');
+
+            if (tipo === 'neuro') {
+                const idx = document.getElementById('caso-select').value;
+                const filename = `caso${idx}_neuro.jpg`;
+                
+                scanImg.src = filename;
+                imageLabel.innerText = `Visualización: ${filename}`;
+                scanContainer.classList.remove('hidden');
+                
+                scanImg.onerror = function() {
+                    this.src = ''; 
+                    imageLabel.innerHTML = `<span class="text-red-500">Error: Archivo ${filename} no encontrado.</span>`;
+                };
+            } else {
+                scanContainer.classList.add('hidden');
+                scanImg.src = '';
+            }
+        }
+
+        function processInteraction() {
+            const text = document.getElementById('user-input').value;
+            const feedback = document.getElementById('feedback-text');
+            const container = document.getElementById('supervisor-feedback');
+            
+            state.interactionCount++;
+
+            if(state.interactionCount < 3) {
+                const depth = text.length > 50 ? "alta" : "baja";
+                if(depth === "baja") {
+                    feedback.innerText = "Tu respuesta carece de rigor clínico. ¿Podrías profundizar en la articulación entre el componente neurobiológico y la estructura transferencial?";
+                } else {
+                    feedback.innerText = "Interesante abordaje. Considera esto: ¿Cómo sugieres que la titulación del afecto altere el eje HPA del paciente?";
+                }
+            } else {
+                container.classList.remove('border-yellow-400');
+                container.classList.add('border-green-500');
+                feedback.innerHTML = `<strong>Feedback Final:</strong><br>Has completado las intervenciones. Tu capacidad de integración es ${state.interactionCount > 2 ? 'prometedora' : 'incipiente'}.<br><em>Orientación:</em> Enfócate más en los tiempos del trauma.`;
+                document.getElementById('area-interaccion').classList.add('hidden');
+            }
+            container.classList.remove('hidden');
+        }
+    </script>
+</body>
+</html>
